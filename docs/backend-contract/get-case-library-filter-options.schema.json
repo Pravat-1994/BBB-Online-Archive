@@ -1,0 +1,105 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "bbbnp-oa/get-case-library-filter-options.schema.json",
+  "title": "Get Case Library Filter Options (API call)",
+  "description": "Returns the values shown in the Case Library filter lists: Program, Case Type, Issue/Claim Type and Industry. Called once when the page opens; the result can be cached for the session. Values must exactly match those used by Get Case Library (request filters and Facets). Advertiser and Challenger names are NOT here - they come from Get Party Suggestions (type-ahead). HOW THE FRONT END CALLS IT: HTTP POST to the flow's API Service URL (suggested path .../onlinearchive/oaapiflows/caselibrary/shared/getfilteroptions), header \"Authorization: Bearer <JWT>\" and \"Content-Type: application/json\". BODY = RequestBody below: only \"outputtype\": \"JSON\" (the flow has no inputs). Decisions returns the outputs under the end step name: { \"Done\": { \"FilterOptionsResponse\": { ... } } } (ResponseBody below), or { \"Error\": { \"Message\": \"...\" } } from an optional error end step. HTTP 401/403 or 'Could not validate JWT' = session expired. Data types: JSON Schema draft-07, PascalCase names, plain String/List fields only (no enums). Lists are never null (return []).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["RequestBody", "ResponseBody"],
+  "properties": {
+    "RequestBody": { "$ref": "#/definitions/FilterOptionsApiRequest", "description": "JSON the front end POSTs to the flow." },
+    "ResponseBody": { "$ref": "#/definitions/FilterOptionsApiResponse", "description": "JSON Decisions returns (HTTP 200)." }
+  },
+  "definitions": {
+    "FilterOptionsApiRequest": {
+      "title": "FilterOptionsApiRequest",
+      "description": "HTTP request body. No flow inputs.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outputtype"],
+      "properties": {
+        "outputtype": { "type": "string", "enum": ["JSON"], "description": "Tells Decisions to answer in JSON. Always \"JSON\"." }
+      }
+    },
+    "FilterOptionsApiResponse": {
+      "title": "FilterOptionsApiResponse",
+      "description": "HTTP response body. Exactly one of Done / Error is present.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "Done": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["FilterOptionsResponse"],
+          "description": "Success end step.",
+          "properties": { "FilterOptionsResponse": { "$ref": "#/definitions/FilterOptionsResponse" } }
+        },
+        "Error": { "$ref": "#/definitions/ApiError" }
+      },
+      "oneOf": [{ "required": ["Done"] }, { "required": ["Error"] }]
+    },
+    "FilterOptionsResponse": {
+      "title": "FilterOptionsResponse",
+      "description": "Every value each filter can offer, independent of the current results. Order is the display order.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["Programs", "CaseTypes", "Issues", "Industries"],
+      "properties": {
+        "Programs": { "type": "array", "items": { "$ref": "#/definitions/ProgramOption" }, "description": "Program checkboxes (code + display name)." },
+        "CaseTypes": { "type": "array", "items": { "type": "string" }, "description": "Case Type checkboxes, e.g. 'Standard Case', 'SWIFT Case', 'Complex Case', 'NARB Panel', 'Compliance Report'." },
+        "Issues": { "type": "array", "items": { "type": "string" }, "description": "Issue/Claim Type checkboxes." },
+        "Industries": { "type": "array", "items": { "type": "string" }, "description": "Industry checkboxes." }
+      }
+    },
+    "ProgramOption": {
+      "title": "ProgramOption",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["Code", "Name"],
+      "properties": {
+        "Code": { "type": "string", "description": "Program code: NAD, CARU, DSSRC, DAAP or NARB. Sent back in Get Case Library 'Programs'." },
+        "Name": { "type": "string", "description": "Display name, e.g. 'National Advertising Division'." }
+      }
+    },
+    "ApiError": {
+      "title": "ApiError",
+      "description": "Optional business-error end step. Message is shown to the user as-is.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["Message"],
+      "properties": { "Message": { "type": "string", "minLength": 1 } }
+    }
+  },
+  "examples": [
+    {
+      "RequestBody": { "outputtype": "JSON" },
+      "ResponseBody": {
+        "Done": {
+          "FilterOptionsResponse": {
+            "Programs": [
+              { "Code": "NAD", "Name": "National Advertising Division" },
+              { "Code": "CARU", "Name": "Children's Advertising Review Unit" },
+              { "Code": "DSSRC", "Name": "Direct Selling Self-Regulatory Council" },
+              { "Code": "DAAP", "Name": "Digital Advertising Accountability Program" },
+              { "Code": "NARB", "Name": "National Advertising Review Board" }
+            ],
+            "CaseTypes": ["Standard Case", "SWIFT Case", "Complex Case", "NARB Panel", "Compliance Report"],
+            "Issues": [
+              "Health & Safety Claims", "Performance Claims", "Comparative Claims", "Pricing Claims",
+              "Environmental Claims", "Endorsements & Testimonials", "Influencer Disclosures", "Promotional/Sales Claims",
+              "Superiority Claims", "Made in USA Claims", "Online Privacy", "Children's Advertising"
+            ],
+            "Industries": [
+              "Appliances", "Health/Health Aids", "Food & Beverage", "Telecommunications", "Personal Care", "Household Products",
+              "Toys & Games", "Financial Services", "Automotive", "Apparel", "Software & Apps", "Pet Products"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "RequestBody": { "outputtype": "JSON" },
+      "ResponseBody": { "Error": { "Message": "Filter options are temporarily unavailable." } }
+    }
+  ]
+}

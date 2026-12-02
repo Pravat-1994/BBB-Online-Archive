@@ -1,0 +1,44 @@
+{
+  "Programs": [
+    "NAD",
+    "CARU"
+  ],
+  "CaseTypes": [
+    "Standard Case",
+    "SWIFT Case"
+  ],
+  "Advertisers": [
+    "Lumenfield Home",
+    "Oakridge Pet Nutrition",
+    "Kestrel Toys, Inc.",
+    "Happy Tails Co.",
+    "Galaxy Playthings",
+    "Bright Minds Learning",
+    "Rivendell Technologies",
+    "Northgate Mobile, Inc."
+  ],
+  "Challengers": [
+    "NAD Monitoring",
+    "CARU Monitoring",
+    "Galaxy Playthings",
+    "Rivendell Technologies"
+  ],
+  "Product": "",
+  "Issues": [
+    "Performance Claims",
+    "Children's Advertising",
+    "Online Privacy",
+    "Health & Safety Claims"
+  ],
+  "Industries": [
+    "Toys & Games",
+    "Pet Products",
+    "Household Products",
+    "Telecommunications"
+  ],
+  "DateFrom": "2022-01-01T00:00:00Z",
+  "DateTo": "2026-12-31T00:00:00Z",
+  "Sort": "newest",
+  "Page": 1,
+  "PageSize": 10
+}

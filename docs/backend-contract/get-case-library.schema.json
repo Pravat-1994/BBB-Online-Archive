@@ -1,0 +1,536 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "bbbnp-oa/get-case-library.schema.json",
+  "title": "Get Case Library (API call)",
+  "description": "Flow 1 of 2 for the Case Library page (#/library). Called when the page opens and every time the user changes a filter, the sort, the page or the page size. Returns one page of cases, totals, the ordered ids of all matches (for Previous/Next on case detail) and live filter counts. HOW THE FRONT END CALLS IT: HTTP POST to the flow's API Service URL (Flow Properties > Service Settings: Integration Type = API Service, Data Format = JSON), header \"Authorization: Bearer <JWT>\" (the JWT from /REST/AccountService/GetJWT, same as the rest of the app) and \"Content-Type: application/json\". BODY = RequestBody below: \"outputtype\": \"Json\" plus the flow input named \"Request\". FLOW SET-UP THE FRONT END RELIES ON: flow input data named \"Request\" (type GetCaseLibraryRequest); success end step named \"Done\" with one output named \"Response\"; optional business-error end step named \"Error\" with one output \"Message\" (text shown to the user). Decisions returns the outputs grouped under the end step name, so a successful call returns { \"Done\": { \"Response\": { ... } } } (ResponseBody below). HTTP 401 = session expired (front end sends the user to login). Any other non-200 = unexpected failure (front end shows its error state with Retry). Only PUBLISHED case records may be returned. Data types: JSON Schema draft-07, one definition per Decisions data type, PascalCase names, plain String/Int32/DateTime/List fields only (no enums). Lists are never null (return []); strings are never null (return \"\") unless marked nullable. Dates are ISO 8601 UTC, e.g. 2026-10-14T00:00:00Z.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "RequestBody",
+    "ResponseBody"
+  ],
+  "properties": {
+    "RequestBody": {
+      "$ref": "#/definitions/GetCaseLibraryApiRequest",
+      "description": "JSON the front end POSTs to the flow."
+    },
+    "ResponseBody": {
+      "$ref": "#/definitions/GetCaseLibraryApiResponse",
+      "description": "JSON Decisions returns (HTTP 200)."
+    }
+  },
+  "definitions": {
+    "GetCaseLibraryApiRequest": {
+      "title": "GetCaseLibraryApiRequest",
+      "description": "HTTP request body (envelope - built by the front end, not a Decisions data type).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "outputtype",
+        "Request"
+      ],
+      "properties": {
+        "outputtype": {
+          "type": "string",
+          "enum": [
+            "Json"
+          ],
+          "description": "Tells Decisions to answer in JSON. Always \"Json\"."
+        },
+        "Request": {
+          "$ref": "#/definitions/GetCaseLibraryRequest"
+        }
+      }
+    },
+    "GetCaseLibraryApiResponse": {
+      "title": "GetCaseLibraryApiResponse",
+      "description": "HTTP response body (envelope - Decisions builds it from the end step and output names). Exactly one of Done / Error is present.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "Done": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "Response"
+          ],
+          "description": "Success end step.",
+          "properties": {
+            "Response": {
+              "$ref": "#/definitions/GetCaseLibraryResponse"
+            }
+          }
+        },
+        "Error": {
+          "$ref": "#/definitions/ApiError"
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "Done"
+          ]
+        },
+        {
+          "required": [
+            "Error"
+          ]
+        }
+      ]
+    },
+    "ApiError": {
+      "title": "ApiError",
+      "description": "Optional business-error end step (e.g. invalid page size). Shown to the user as-is.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "Message"
+      ],
+      "properties": {
+        "Message": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "GetCaseLibraryRequest": {
+      "title": "GetCaseLibraryRequest",
+      "description": "Input to 'Get Case Library'. Sent whenever the user changes a filter, the sort, the page or the page size. Every filter is optional (empty list / null = no filter). Values inside one list are OR-ed; different filters are AND-ed.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "Programs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Program codes: NAD, CARU, DSSRC, DAAP, NARB."
+        },
+        "CaseTypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "Advertisers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "Challengers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "Product": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Free text; case-insensitive 'contains' match on product name or product type. Null or empty = no filter."
+        },
+        "Issues": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "Industries": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "DateFrom": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "description": "DateTime? as ISO 8601 UTC (e.g. 2025-01-01T00:00:00Z) - inclusive, compared with the date part of CaseDate. Null = no lower limit."
+        },
+        "DateTo": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time",
+          "description": "DateTime? as ISO 8601 UTC (e.g. 2026-12-31T00:00:00Z) - inclusive, compared with the date part of CaseDate. Null = no upper limit."
+        },
+        "Sort": {
+          "type": "string",
+          "default": "newest",
+          "description": "One of: newest (CaseDate desc, default), oldest (CaseDate asc), popular (total bookmark count across ALL users and organisations, desc, ties by newest - BRD 2.1 iv-v), title (CaseTitle A-Z)."
+        },
+        "Page": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": 1,
+          "default": 1,
+          "description": "1-based page number."
+        },
+        "PageSize": {
+          "type": "integer",
+          "format": "int32",
+          "default": 10,
+          "description": "One of: 10, 25, 50."
+        }
+      }
+    },
+    "GetCaseLibraryResponse": {
+      "title": "GetCaseLibraryResponse",
+      "description": "Output of 'Get Case Library'.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "Cases",
+        "Total",
+        "Page",
+        "PageSize",
+        "PageCount",
+        "AllCaseIds",
+        "Facets"
+      ],
+      "properties": {
+        "Cases": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/CaseLibraryItem"
+          },
+          "maxItems": 50,
+          "description": "Only the requested page, already filtered and sorted."
+        },
+        "Total": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": 0,
+          "description": "Number of cases matching the filters across all pages ('N cases')."
+        },
+        "Page": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": 1,
+          "description": "Page actually returned (clamp to the last page if the request asked past it)."
+        },
+        "PageSize": {
+          "type": "integer",
+          "format": "int32",
+          "description": "One of: 10, 25, 50."
+        },
+        "PageCount": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": 1,
+          "description": "Always at least 1, even when Total is 0."
+        },
+        "AllCaseIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Ids of EVERY matching case in the same sort order (not just this page). Used for Previous / Next on the case detail page. If this is too heavy, tell the front-end team and it will be paged instead."
+        },
+        "Facets": {
+          "$ref": "#/definitions/CaseLibraryFacets"
+        }
+      }
+    },
+    "CaseLibraryItem": {
+      "title": "CaseLibraryItem",
+      "description": "One case card on the Case Library. Summary only - the full decision text is not needed here.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "CaseId",
+        "CaseNumber",
+        "Program",
+        "CaseDate",
+        "CaseTitle",
+        "Advertiser",
+        "Challenger",
+        "CaseType",
+        "Issues",
+        "Disposition",
+        "Documents"
+      ],
+      "properties": {
+        "CaseId": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Stable id used in the URL #/cases/{CaseId} and in bookmarks. Never changes when a case is re-ingested."
+        },
+        "CaseNumber": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Number shown to users, e.g. '7239'."
+        },
+        "Program": {
+          "type": "string",
+          "description": "Program code: NAD, CARU, DSSRC, DAAP or NARB."
+        },
+        "CaseDate": {
+          "type": "string",
+          "format": "date-time",
+          "description": "DateTime as ISO 8601 UTC (e.g. 2026-10-14T00:00:00Z) - decision publication date. Only the date part is used; send midnight UTC so the date never shifts across time zones."
+        },
+        "CaseTitle": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Card headline, e.g. 'Acme Foods, Inc. (Crunchy Oat Bars)'."
+        },
+        "Advertiser": {
+          "type": "string",
+          "description": "Company whose advertising was reviewed."
+        },
+        "Challenger": {
+          "type": "string",
+          "description": "Who brought the challenge; empty string for monitoring cases with no challenger."
+        },
+        "Product": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional. Product name (used by the product filter)."
+        },
+        "ProductType": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional. Shown in the card's Details tab."
+        },
+        "Industry": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Optional on the card; needed for the Industry filter to work."
+        },
+        "CaseType": {
+          "type": "string",
+          "description": "e.g. 'SWIFT Case', 'Complex Case', 'Standard Case', 'NARB Panel', 'Compliance Report'. Must match a GetFilterOptionsResponse.CaseTypes value."
+        },
+        "Issues": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Claim issues, e.g. 'Health claims'. Values must match GetFilterOptionsResponse.Issues."
+        },
+        "Disposition": {
+          "type": "string",
+          "description": "Outcome text, e.g. 'Modified/Discontinued'."
+        },
+        "Documents": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Which documents exist for this case; each shows as a chip. Values: 'Case Report', 'Press Release', 'Abstract'."
+        },
+        "KeyTakeaways": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Optional. Bullet points for the Key Takeaways tab; empty list hides the tab."
+        }
+      }
+    },
+    "CaseLibraryFacets": {
+      "title": "CaseLibraryFacets",
+      "description": "Live counts beside each filter value. Each facet's counts ignore that facet's OWN selection but apply every other filter. Include values with Count = 0 (the UI greys them out).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "Programs",
+        "CaseTypes",
+        "Issues",
+        "Industries"
+      ],
+      "properties": {
+        "Programs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/FacetCount"
+          }
+        },
+        "CaseTypes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/FacetCount"
+          }
+        },
+        "Issues": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/FacetCount"
+          }
+        },
+        "Industries": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/FacetCount"
+          }
+        }
+      }
+    },
+    "FacetCount": {
+      "title": "FacetCount",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "Value",
+        "Label",
+        "Count"
+      ],
+      "properties": {
+        "Value": {
+          "type": "string",
+          "description": "Value sent back in the request filter (e.g. 'NAD')."
+        },
+        "Label": {
+          "type": "string",
+          "description": "Text shown to the user (e.g. 'National Advertising Division')."
+        },
+        "Count": {
+          "type": "integer",
+          "format": "int32",
+          "minimum": 0,
+          "description": "Matching cases for this value."
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "RequestBody": {
+        "outputtype": "Json",
+        "Request": {
+          "Programs": [
+            "NAD"
+          ],
+          "CaseTypes": [],
+          "Advertisers": [],
+          "Challengers": [],
+          "Product": null,
+          "Issues": [
+            "Health claims"
+          ],
+          "Industries": [],
+          "DateFrom": "2025-01-01T00:00:00Z",
+          "DateTo": null,
+          "Sort": "newest",
+          "Page": 1,
+          "PageSize": 10
+        }
+      },
+      "ResponseBody": {
+        "Done": {
+          "Response": {
+            "Cases": [
+              {
+                "CaseId": "7239",
+                "CaseNumber": "7239",
+                "Program": "NAD",
+                "CaseDate": "2026-10-14T00:00:00Z",
+                "CaseTitle": "Acme Foods, Inc. (Crunchy Oat Bars)",
+                "Advertiser": "Acme Foods, Inc.",
+                "Challenger": "Granola Works, LLC",
+                "Product": "Crunchy Oat Bars",
+                "ProductType": "Snack foods",
+                "Industry": "Food & Beverage",
+                "CaseType": "Standard Case",
+                "Issues": [
+                  "Health claims",
+                  "Comparative claims"
+                ],
+                "Disposition": "Modified/Discontinued",
+                "Documents": [
+                  "Case Report",
+                  "Press Release"
+                ],
+                "KeyTakeaways": [
+                  "Health benefit claims need product-specific substantiation."
+                ]
+              }
+            ],
+            "Total": 1,
+            "Page": 1,
+            "PageSize": 10,
+            "PageCount": 1,
+            "AllCaseIds": [
+              "7239"
+            ],
+            "Facets": {
+              "Programs": [
+                {
+                  "Value": "NAD",
+                  "Label": "National Advertising Division",
+                  "Count": 1
+                },
+                {
+                  "Value": "CARU",
+                  "Label": "Children's Advertising Review Unit",
+                  "Count": 0
+                }
+              ],
+              "CaseTypes": [
+                {
+                  "Value": "Standard Case",
+                  "Label": "Standard Case",
+                  "Count": 1
+                }
+              ],
+              "Issues": [
+                {
+                  "Value": "Health claims",
+                  "Label": "Health claims",
+                  "Count": 1
+                }
+              ],
+              "Industries": [
+                {
+                  "Value": "Food & Beverage",
+                  "Label": "Food & Beverage",
+                  "Count": 1
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "RequestBody": {
+        "outputtype": "Json",
+        "Request": {
+          "Programs": [
+            "NAD"
+          ],
+          "CaseTypes": [],
+          "Advertisers": [],
+          "Challengers": [],
+          "Product": null,
+          "Issues": [
+            "Health claims"
+          ],
+          "Industries": [],
+          "DateFrom": "2025-01-01T00:00:00Z",
+          "DateTo": null,
+          "Sort": "newest",
+          "Page": 1,
+          "PageSize": 10
+        }
+      },
+      "ResponseBody": {
+        "Error": {
+          "Message": "PageSize must be 10, 25 or 50."
+        }
+      }
+    }
+  ]
+}

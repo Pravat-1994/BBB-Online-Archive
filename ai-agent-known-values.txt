@@ -1,0 +1,3 @@
+FolderId=/01M8NVSW42C84KWZZ0MXDMRK6J.customwebapps
+WebAppId=/01M8PA1WR3SBE1DG5SFG6G2W0B
+DecisionsUrl=/http://localhost:8093

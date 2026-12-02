@@ -1,0 +1,125 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "bbbnp-oa/get-party-suggestions.schema.json",
+  "title": "Get Party Suggestions (API call)",
+  "description": "Type-ahead for the Advertiser and Challenger filters (Case Library, Keyword Search). Called as the user types a company name (the front end waits until at least 2 characters and a short pause). Returns matching names that exist on PUBLISHED cases, so a chosen name always finds results in Get Case Library. One flow serves both filters via PartyType. HOW THE FRONT END CALLS IT: HTTP POST to the flow's API Service URL (suggested path .../onlinearchive/oaapiflows/caselibrary/shared/getpartysuggestions), header \"Authorization: Bearer <JWT>\" and \"Content-Type: application/json\". BODY = RequestBody below: \"outputtype\": \"JSON\" plus the flow input \"PartySuggestionsAPIRequestData\" (holding \"Request\"). Decisions returns the outputs under the end step name: { \"Done\": { \"PartySuggestionsResponse\": { ... } } } (ResponseBody below), or { \"Error\": { \"Message\": \"...\" } } from an optional error end step. HTTP 401/403 or 'Could not validate JWT' = session expired. Data types: JSON Schema draft-07, PascalCase names, plain String/Int32/List fields only (no enums). Lists are never null (return []).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["RequestBody", "ResponseBody"],
+  "properties": {
+    "RequestBody": { "$ref": "#/definitions/PartySuggestionsApiRequest", "description": "JSON the front end POSTs to the flow." },
+    "ResponseBody": { "$ref": "#/definitions/PartySuggestionsApiResponse", "description": "JSON Decisions returns (HTTP 200)." }
+  },
+  "definitions": {
+    "PartySuggestionsApiRequest": {
+      "title": "PartySuggestionsApiRequest",
+      "description": "HTTP request body.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outputtype", "PartySuggestionsAPIRequestData"],
+      "properties": {
+        "outputtype": { "type": "string", "enum": ["JSON"], "description": "Tells Decisions to answer in JSON. Always \"JSON\"." },
+        "PartySuggestionsAPIRequestData": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["Request"],
+          "description": "Flow input (same pattern as Get Case Libraries' CaseLibraryAPIRequestData).",
+          "properties": { "Request": { "$ref": "#/definitions/PartySuggestionsRequest" } }
+        }
+      }
+    },
+    "PartySuggestionsRequest": {
+      "title": "PartySuggestionsRequest",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["PartyType", "SearchText", "MaxResults"],
+      "properties": {
+        "PartyType": { "type": "string", "description": "Which list to search: \"Advertiser\" or \"Challenger\"." },
+        "SearchText": { "type": "string", "description": "What the user has typed (2+ characters). Case-insensitive. Match names that START with the text first, then names that CONTAIN it; alphabetical within each group." },
+        "MaxResults": { "type": "integer", "format": "int32", "minimum": 1, "maximum": 50, "default": 10, "description": "Maximum names to return. The front end sends 10." }
+      }
+    },
+    "PartySuggestionsApiResponse": {
+      "title": "PartySuggestionsApiResponse",
+      "description": "HTTP response body. Exactly one of Done / Error is present.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "Done": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["PartySuggestionsResponse"],
+          "description": "Success end step.",
+          "properties": { "PartySuggestionsResponse": { "$ref": "#/definitions/PartySuggestionsResponse" } }
+        },
+        "Error": { "$ref": "#/definitions/ApiError" }
+      },
+      "oneOf": [{ "required": ["Done"] }, { "required": ["Error"] }]
+    },
+    "PartySuggestionsResponse": {
+      "title": "PartySuggestionsResponse",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["PartyType", "SearchText", "Names"],
+      "properties": {
+        "PartyType": { "type": "string", "description": "Echo of the request: \"Advertiser\" or \"Challenger\"." },
+        "SearchText": { "type": "string", "description": "Echo of the request, so the front end can ignore answers to text the user has already changed." },
+        "Names": { "type": "array", "items": { "type": "string" }, "maxItems": 50, "description": "Matching names, best match first, no duplicates, at most MaxResults. Spelled exactly as on the cases (the front end sends the chosen name back in Get Case Library 'Advertisers' / 'Challengers'). Empty list when nothing matches." }
+      }
+    },
+    "ApiError": {
+      "title": "ApiError",
+      "description": "Optional business-error end step (e.g. unknown PartyType). Message is shown to the user as-is.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["Message"],
+      "properties": { "Message": { "type": "string", "minLength": 1 } }
+    }
+  },
+  "examples": [
+    {
+      "RequestBody": {
+        "outputtype": "JSON",
+        "PartySuggestionsAPIRequestData": { "Request": { "PartyType": "Advertiser", "SearchText": "bri", "MaxResults": 10 } }
+      },
+      "ResponseBody": {
+        "Done": {
+          "PartySuggestionsResponse": {
+            "PartyType": "Advertiser",
+            "SearchText": "bri",
+            "Names": ["Bright Minds Learning", "Brightline Brands", "Brightwater Beverages", "Stonebridge Software"]
+          }
+        }
+      }
+    },
+    {
+      "RequestBody": {
+        "outputtype": "JSON",
+        "PartySuggestionsAPIRequestData": { "Request": { "PartyType": "Challenger", "SearchText": "monitoring", "MaxResults": 10 } }
+      },
+      "ResponseBody": {
+        "Done": {
+          "PartySuggestionsResponse": {
+            "PartyType": "Challenger",
+            "SearchText": "monitoring",
+            "Names": ["CARU Monitoring", "DAAP Monitoring", "DSSRC Monitoring", "NAD Monitoring"]
+          }
+        }
+      }
+    },
+    {
+      "RequestBody": {
+        "outputtype": "JSON",
+        "PartySuggestionsAPIRequestData": { "Request": { "PartyType": "Advertiser", "SearchText": "zzq", "MaxResults": 10 } }
+      },
+      "ResponseBody": { "Done": { "PartySuggestionsResponse": { "PartyType": "Advertiser", "SearchText": "zzq", "Names": [] } } }
+    },
+    {
+      "RequestBody": {
+        "outputtype": "JSON",
+        "PartySuggestionsAPIRequestData": { "Request": { "PartyType": "Sponsor", "SearchText": "acme", "MaxResults": 10 } }
+      },
+      "ResponseBody": { "Error": { "Message": "PartyType must be Advertiser or Challenger." } }
+    }
+  ]
+}
